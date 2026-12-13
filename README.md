@@ -1,5 +1,13 @@
 # Real-Time Wikimedia Streaming Pipeline (Kafka → Apache Flink → Snowflake → Metabase)
 
+![Java](https://img.shields.io/badge/Java-ED8B00?logo=openjdk&logoColor=white&style=for-the-badge)
+![Apache Flink](https://img.shields.io/badge/Apache_Flink-E6526F?logo=apacheflink&logoColor=white&style=for-the-badge)
+![Kafka](https://img.shields.io/badge/Kafka-231F20?logo=apachekafka&logoColor=white&style=for-the-badge)
+![Snowflake](https://img.shields.io/badge/Snowflake-29B5E8?logo=snowflake&logoColor=white&style=for-the-badge)
+![AWS](https://img.shields.io/badge/AWS-FF9900?logo=amazonwebservices&logoColor=white&style=for-the-badge)
+![Metabase](https://img.shields.io/badge/Metabase-509EE3?logo=metabase&logoColor=white&style=for-the-badge)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white&style=for-the-badge)
+
 An end-to-end **Kappa Architecture** real-time data engineering pipeline that ingests live Wikipedia edit events from the Wikimedia Server-Sent Events (SSE) stream, processes and aggregates them in real time with **Apache Flink**, lands the metrics into **Snowflake** using **passwordless AWS Workload Identity Federation (WIF)**, and visualizes live trends in **Metabase**.
 
 ---
@@ -20,7 +28,7 @@ graph TD
     PROD["Python Producer (SSE → JSON)"]:::python
     KAFKA["Apache Kafka 3.7 (KRaft)"]:::kafka
     KUI["Kafka UI (:8080)"]:::kafka
-    FLINK["Apache Flink 1.18<br/>(1-min Tumbling Windows + Checkpointing)"]:::flink
+    FLINK["Apache Flink 1.18<br/>(10-seconds Tumbling Windows)"]:::flink
     FUI["Flink Dashboard (:8081)"]:::flink
     LAMBDA["AWS STS Broker (Serverless Lambda)"]:::aws
     WIF["AWS IAM / Workload Identity Federation"]:::aws
@@ -28,7 +36,7 @@ graph TD
     META["Metabase BI Dashboard (:3000)"]:::metabase
 
     API ==>|Live Stream| PROD
-    PROD ==>|Topic: wikimedia-raw| KAFKA
+    PROD ==>|Topic: wikimedia.recentchange| KAFKA
     KAFKA -.->|Monitor| KUI
     KAFKA ==>|Consume| FLINK
     FLINK -.->|Monitor| FUI
@@ -46,7 +54,7 @@ graph TD
 * **Stateful Stream Processing (Java / Apache Flink 1.18):**
   * Parses raw JSON events and filters valid edits.
   * Enriches events on the fly with human-readable Wikipedia namespace names (`Article`, `Talk`, `User`, `Category`, etc.).
-  * Aggregates activity in **1-minute Tumbling Event-Time Windows** (`total_edits`, `bot_edits`, `human_edits`, `net_bytes_changed`) with **Checkpointing** enabled for fault tolerance.
+  * Aggregates activity in **10-seconds Tumbling Event-Time Windows** (`total_edits`, `bot_edits`, `human_edits`, `net_bytes_changed`)
 * **Zero-Secret Cloud Authentication (Snowflake + AWS WIF):**
   * Eliminates hardcoded Snowflake passwords and static AWS IAM keys from the repository.
   * On startup, `start.sh` requests short-lived temporary STS credentials from a **Serverless AWS Lambda Broker**, allowing both **Apache Flink JDBC Sink** and **Metabase** to authenticate into Snowflake seamlessly via **AWS Workload Identity Federation (`WORKLOAD_IDENTITY`)**.
@@ -61,7 +69,7 @@ graph TD
 | Layer | Technology |
 | :--- | :--- |
 | **Data Source** | Wikimedia EventStreams API (`https://wikimedia.org`) |
-| **Ingestion & Broker** | Python 3, `sseclient-py`, `kafka-python`, Apache Kafka 3.7 (KRaft), Kafka UI |
+| **Ingestion & Broker** | Python 3, `sseclient-py`, `confluent-kafka`, Apache Kafka 3.7 (KRaft), Kafka UI |
 | **Stream Processing** | Java 11, Apache Flink 1.18, Maven (`maven-shade-plugin`) |
 | **Cloud Data Warehouse** | Snowflake (`WIKI_DB.STREAMING` — Fact `METRICS` & Dimension `DIM_NAMESPACES`) |
 | **Security & IAM** | AWS IAM, AWS STS, AWS Lambda Function URL, Snowflake Workload Identity Federation |
@@ -79,8 +87,8 @@ graph TD
 
 ### Launch the Pipeline
 ```bash
-git clone https://github.com
-cd Wikimedia_Kafka_Flink_Streaming_Pipeline
+git clone https://github.com/YuryNitochkin/realtime-wikimedia-kafka-flink-snowflake.git
+cd realtime-wikimedia-kafka-flink-snowflake
 chmod +x start.sh
 ./start.sh
 ```
