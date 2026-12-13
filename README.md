@@ -10,6 +10,13 @@
 
 An end-to-end **Kappa Architecture** real-time data engineering pipeline that ingests live Wikipedia edit events from the Wikimedia Server-Sent Events (SSE) stream, processes and aggregates them in real time with **Apache Flink**, lands the metrics into **Snowflake** using **passwordless AWS Workload Identity Federation (WIF)**, and visualizes live trends in **Metabase**.
 
+
+## Dashboard Preview
+
+![Wikimedia Streaming Dashboard](image.png)
+![Wikimedia Streaming Dashboard](image2.jpg)
+![Wikimedia Streaming Dashboard](image3.jpg)
+
 ---
 
 ## Architecture
